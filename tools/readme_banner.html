@@ -1,35 +1,44 @@
 <!doctype html>
-<!-- README 배너. ?lang=ko|en 으로 열고 1280x440, 배율 2로 찍는다. 색과 글자 크기 비율은 앱의 Theme.kt 와 같다. -->
+<!-- README 배너. ?lang=ko|en 으로 열고 1280x440, 배율 2로 찍는다. 색과 글꼴은 앱의 Theme.kt 와 같고, 오른쪽은 가로 화면을 줄여 그린 것이다. -->
 <meta charset="utf-8">
 <style>
 @font-face{font-family:Pretendard;font-weight:400;src:url(../app/src/main/res/font/pretendard_regular.otf)}
 @font-face{font-family:Pretendard;font-weight:600;src:url(../app/src/main/res/font/pretendard_semibold.otf)}
 @font-face{font-family:Pretendard;font-weight:700;src:url(../app/src/main/res/font/pretendard_bold.otf)}
+@font-face{font-family:Mono;font-weight:500;src:url(../app/src/main/res/font/jetbrains_mono_medium.ttf)}
+@font-face{font-family:Mono;font-weight:700;src:url(../app/src/main/res/font/jetbrains_mono_bold.ttf)}
 *{box-sizing:border-box}
-body{margin:0;width:1280px;height:440px;overflow:hidden;font-family:Pretendard;position:relative;background:#000;color:#EDEDED;font-variant-numeric:tabular-nums}
+body{margin:0;width:1280px;height:440px;overflow:hidden;font-family:Pretendard;position:relative;background:#000;color:#EDEDED}
 div{position:absolute;white-space:nowrap}
 .word{left:72px;top:122px;font-size:100px;font-weight:700;line-height:1;letter-spacing:-3px}
 .en .word{font-size:72px;top:140px;letter-spacing:-2px}
 .tag{left:76px;top:250px;font-size:25px;font-weight:600;letter-spacing:-.4px}
 .sub{left:76px;top:292px;font-size:17px;color:#A3A3A3}
-.clock{left:600px;top:76px;font-size:128px;font-weight:700;line-height:1;color:#D2D2D2;letter-spacing:-2px}
-.date{left:604px;top:222px;font-size:24px}
-.meta{left:604px;top:258px;font-size:18px;color:#A3A3A3}
-.row{left:604px;font-size:21px}
-.row b{display:inline-block;width:78px;font-weight:400;color:#A3A3A3}
-.row.next{font-weight:600}.row.next b{font-weight:600;color:#EDEDED}
-.label{left:1040px;top:78px;font-size:17px;color:#A3A3A3}
-.team{left:1040px;font-size:28px;width:176px}
-.team span{position:absolute;right:0;top:-16px;font-size:56px;font-weight:700}
-.live{left:1040px;top:262px;font-size:18px;color:#62D98B}
+.place{left:600px;top:72px;font-size:16px;color:#FF3B4E;letter-spacing:2px}
+.clock{left:596px;top:150px;font:700 88px/1 Mono;color:#D2D2D2}
+.date{left:600px;top:312px;font-size:22px;font-weight:600}
+.meta{left:600px;top:344px;font-size:17px;color:#A3A3A3}
+.rule{left:890px;top:64px;width:3px;height:312px;background:#E5002B}
+.head,.row{left:916px;width:300px;padding:0 8px}
+.head{font:500 12px/20px Mono;color:#A3A3A3;letter-spacing:2px}
+.row{height:38px;line-height:38px;font-size:18px}
+.row.on{background:#141414}
+.head b,.row b{display:inline-block;width:70px;font-weight:inherit}
+.row b{font:700 18px/38px Mono}
+.row b.han{font:400 18px/38px Pretendard}
+.row.next{font-weight:600}
+.row.live b{color:#62D98B}
+.head i,.row i{position:absolute;right:8px;font:500 13px/38px Mono;color:#A3A3A3;font-style:normal}
+.head i{font-size:12px;line-height:20px}
 </style>
 <body>
 <div class="word"></div><div class="tag"></div><div class="sub"></div>
-<div class="clock">19:42</div><div class="date"></div><div class="meta"></div>
-<div class="row" style="top:312px"></div><div class="row next" style="top:348px"></div><div class="row" style="top:384px"></div>
-<div class="label"></div>
-<div class="team" style="top:128px"></div><div class="team" style="top:196px"></div>
-<div class="live"></div>
+<div class="place"></div><div class="clock">19:42</div><div class="date"></div><div class="meta"></div>
+<div class="rule"></div>
+<div class="head" style="top:64px"><b>TIME</b>PLAN</div>
+<div class="row plan on" style="top:88px"></div><div class="row plan next" style="top:126px"></div>
+<div class="head match" style="top:204px"></div>
+<div class="row game on live" style="top:228px"></div><div class="row game" style="top:266px"></div><div class="row game on" style="top:304px"></div>
 <script>
 const en=new URLSearchParams(location.search).get('lang')==='en';
 if(en)document.body.className='en';
@@ -37,12 +46,12 @@ const set=(q,t)=>document.querySelector(q).textContent=t;
 set('.word',en?'Deskboard':'상황판');
 set('.tag',en?'A spare phone as an always-on desk display':'남는 폰을 책상 위 상시 화면으로');
 set('.sub',en?'Clock and agenda, with scores, PC load and headlines beside them':'시계와 일정 옆에 경기 스코어, PC 상태, 뉴스 제목');
+set('.place',en?'SEOUL':'서울');
 set('.date',en?'Saturday, January 2':'1월 2일 토요일');
-set('.meta',en?'Seoul −3° Clear · 1° / −6°':'서울 −3° 맑음 · 1° / −6°');
-const rows=en?[['Task','Groceries'],['19:30','Study group'],['Tmrw','Weekly sync']]:[['할 일','장보기'],['19:30','스터디'],['내일','주간 회의']];
-document.querySelectorAll('.row').forEach((el,i)=>el.innerHTML='<b>'+rows[i][0]+'</b>'+rows[i][1]);
-set('.label','PL');
-const teams=en?[['Brighton',2],['Man Utd',1]]:[['브라이턴',2],['맨유',1]];
-document.querySelectorAll('.team').forEach((el,i)=>el.innerHTML=teams[i][0]+'<span>'+teams[i][1]+'</span>');
-set('.live',en?"63'":"후반 63'");
+set('.meta',en?'−3° Clear · 1° / −6°':'−3° 맑음 · 1° / −6°');
+const plans=en?[['Task','Groceries'],['19:30','Study group']]:[['할 일','장보기'],['19:30','스터디']];
+document.querySelectorAll('.plan').forEach((el,i)=>el.innerHTML='<b'+(/^[\x00-\x7f]*$/.test(plans[i][0])&&i?'':' class="han"')+'>'+plans[i][0]+'</b>'+plans[i][1]);
+document.querySelector('.match').innerHTML='<b>TIME</b>MATCH · '+(en?'TODAY':'오늘')+'<i>LG</i>';
+const games=en?[["63'",'Brighton 2 : 1 Man Utd','PL'],['21:30','Leeds — Everton','PL'],['23:00','Real Madrid — Inter','UCL']]:[["63'",'브라이턴 2 : 1 맨유','PL'],['21:30','리즈 — 에버턴','PL'],['23:00','레알 마드리드 — 인테르','UCL']];
+document.querySelectorAll('.game').forEach((el,i)=>el.innerHTML='<b>'+games[i][0]+'</b>'+games[i][1]+'<i>'+games[i][2]+'</i>');
 </script>

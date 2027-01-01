@@ -40,11 +40,11 @@ Runs on Android 8.0 and later. Later versions update from inside the app.
 
 ## The screen
 
-**Always visible:** clock, date, one line of weather, today's events and tasks. Landscape puts these on the left and one card on the right. Portrait stacks clock, agenda, card.
+**Always visible:** clock, date, one line of weather, today's events and tasks. The screen is drawn like a departure board: times in a monospaced face, events and games one per row in a striped table. Landscape puts clock, date and weather left of a red rule, with the agenda table and one card on the right. Portrait stacks clock, red rule, agenda table, card.
 
 **The card** cycles through scores, PC and news, skipping whatever has nothing to show. Tap it to move on.
 
-- **Scores**: one game shows a large score; several show a fixture table grouped by day and league. A live game keeps the card pinned.
+- **Scores**: one game shows a large score; several show a table with one game per row: time, teams, league. A page holds one day's games, and the next page shows the next time the card comes round. A live game keeps the card pinned.
 - **PC**: GPU, VRAM, CPU, RAM and the ComfyUI queue length. Hidden while the PC is off.
 - **News**: headline, outlet and age. No article text.
 
@@ -88,4 +88,4 @@ cd deskboard
 
 ## Notes
 
-A personal project. Scores come from ESPN's public scoreboard, which is not an official API and may change or stop without notice. Not affiliated with any league or club. The typeface is [Pretendard](https://github.com/orioncactus/pretendard), under the SIL Open Font License.
+A personal project. Scores come from ESPN's public scoreboard, which is not an official API and may change or stop without notice. Not affiliated with any league or club. The typefaces are [Pretendard](https://github.com/orioncactus/pretendard) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License.
