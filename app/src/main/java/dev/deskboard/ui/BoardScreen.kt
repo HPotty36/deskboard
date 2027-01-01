@@ -5,6 +5,7 @@ import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -143,25 +145,26 @@ fun BoardScreen(model: BoardModel, settings: Settings, updater: Updater, onSetti
             val pad = if (wide) 28.dp else 24.dp
             Box(Modifier.fillMaxSize().offset { shift }.padding(pad)) {
                 if (wide) {
-                    val gutter = 48.dp
-                    val left = (w - pad * 2 - gutter) * 0.46f
-                    val clockSize = minOf(left / 3.1f, h * 0.215f)
+                    // 안내판을 옆으로 눕힌 꼴: 왼쪽에 시계, 빨간 세로선, 오른쪽에 표
+                    val gutter = 26.dp
+                    val left = (w - pad * 2 - gutter * 2 - RuleWidth) * 0.40f
                     Row(Modifier.fillMaxSize()) {
-                        Column(Modifier.width(left).fillMaxHeight()) {
-                            ClockBlock(now, settings.place, weather, clockSize)
-                            Spacer(Modifier.height(14.dp))
-                            AgendaBlock(agenda, now, null, Modifier.fillMaxSize(), onSettings)
-                        }
+                        WideHeader(now, settings.place, weather, clockSize = minOf(left / 3.05f, h * 0.30f), Modifier.width(left).fillMaxHeight())
                         Spacer(Modifier.width(gutter))
-                        // 카드의 첫 글줄이 시계 숫자의 윗선과 나란히 오도록 조금 내린다
-                        CardArea(card, games, pc, news, now, scoreTurn, night, Modifier.weight(1f).fillMaxHeight().padding(top = clockSize * 0.13f), next, onSettings)
+                        Box(Modifier.width(RuleWidth).fillMaxHeight().background(ink.rule))
+                        Spacer(Modifier.width(gutter))
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            AgendaBlock(agenda, now, 3, Modifier.fillMaxWidth(), onSettings)
+                            Spacer(Modifier.height(12.dp))
+                            CardArea(card, games, pc, news, now, scoreTurn, night, Modifier.fillMaxWidth().weight(1f), next, onSettings)
+                        }
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
-                        ClockBlock(now, settings.place, weather, clockSize = minOf((w - pad * 2) / 3.1f, h * 0.17f))
-                        Spacer(Modifier.height(20.dp))
+                        TallHeader(now, settings.place, weather, clockSize = minOf((w - pad * 2) * 0.165f, h * 0.09f))
+                        Spacer(Modifier.height(18.dp))
                         AgendaBlock(agenda, now, 6, Modifier.fillMaxWidth(), onSettings)
-                        Spacer(Modifier.height(36.dp))
+                        Spacer(Modifier.height(20.dp))
                         CardArea(card, games, pc, news, now, scoreTurn, night, Modifier.fillMaxWidth().weight(1f), next, onSettings)
                     }
                 }
@@ -232,20 +235,71 @@ private fun ScreenBrightness(night: Boolean, dayPercent: Int) {
     }
 }
 
+private val RuleWidth = 2.dp
+
+/** 세로 화면의 머리. 왼쪽에 지역, 날짜, 날씨를 쌓고 오른쪽 끝에 시계를 둔 뒤 빨간 선으로 표와 가른다. */
 @Composable
-private fun ClockBlock(now: ZonedDateTime, place: String, weather: Weather?, clockSize: Dp) {
+private fun TallHeader(now: ZonedDateTime, place: String, weather: Weather?, clockSize: Dp) {
     val ink = LocalInk.current
-    // 글자 크기를 dp 로 잡아 시스템 글자 크기 설정과 상관없이 칸에 맞춘다
-    val size = with(LocalDensity.current) { clockSize.toSp() }
     Column {
-        // 큰 숫자는 왼쪽에 빈 틈이 있어, 아래 글줄과 왼쪽 끝이 맞도록 조금 당긴다
-        T(now.format(HM), Type.clock.copy(fontSize = size), ink.clock, Modifier.offset(x = -(clockSize * 0.058f)))
-        Spacer(Modifier.height(6.dp))
-        T(dateLine(now.toLocalDate()), Type.date, ink.text)
-        val line = weatherLine(place, weather)
-        if (line.isNotEmpty()) T(line, Type.meta, ink.dim, Modifier.padding(top = 2.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                PlaceTag(place)
+                T(dateLine(now.toLocalDate()), Type.cell.copy(fontWeight = FontWeight.SemiBold), ink.text)
+                // 시계 옆이라 좁다. 강수 확률까지 붙으면 두 줄로 넘긴다.
+                val line = weatherLine("", weather)
+                if (line.isNotEmpty()) T(line, Type.label, ink.dim, Modifier.padding(top = 2.dp), maxLines = 2)
+            }
+            Clock(now, clockSize)
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(RuleWidth).background(ink.rule))
     }
 }
+
+/** 가로 화면의 왼쪽 칸. 위에 지역, 가운데에 시계, 아래에 날짜와 날씨. */
+@Composable
+private fun WideHeader(now: ZonedDateTime, place: String, weather: Weather?, clockSize: Dp, modifier: Modifier) {
+    val ink = LocalInk.current
+    Column(modifier, verticalArrangement = Arrangement.SpaceBetween) {
+        // 지역을 적지 않았어도 시계가 위로 붙지 않게 자리는 남긴다
+        Box(Modifier.defaultMinSize(minHeight = 18.dp)) { PlaceTag(place) }
+        Clock(now, clockSize)
+        Column {
+            T(dateLine(now.toLocalDate()), Type.cell.copy(fontWeight = FontWeight.SemiBold), ink.text)
+            val line = weatherLine("", weather)
+            if (line.isNotEmpty()) T(line, Type.label, ink.dim, Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+@Composable
+private fun PlaceTag(place: String) {
+    val name = place.trim()
+    if (name.isNotEmpty()) T(name.uppercase(Locale.ROOT), Type.tag, LocalInk.current.accent, Modifier.padding(bottom = 4.dp))
+}
+
+@Composable
+private fun Clock(now: ZonedDateTime, clockSize: Dp) {
+    // 글자 크기를 dp 로 잡아 시스템 글자 크기 설정과 상관없이 칸에 맞춘다
+    val size = with(LocalDensity.current) { clockSize.toSp() }
+    T(now.format(HM), Type.clock.copy(fontSize = size), LocalInk.current.clock)
+}
+
+/** 표 맨 위의 칸 이름 줄. */
+@Composable
+internal fun TableHead(first: String, second: String, last: String = "") {
+    val ink = LocalInk.current
+    Row(Modifier.fillMaxWidth().height(TableHeadHeight).padding(horizontal = CellPad), verticalAlignment = Alignment.CenterVertically) {
+        T(first, Type.tag, ink.dim, Modifier.width(TimeColumn))
+        T(second, Type.tag, ink.dim, Modifier.weight(1f))
+        if (last.isNotEmpty()) T(last, Type.tag, ink.dim, align = TextAlign.End)
+    }
+}
+
+internal val TableHeadHeight = 26.dp
+internal val TimeColumn = 84.dp
+internal val CellPad = 8.dp
 
 internal fun dateLine(day: LocalDate): String =
     "${day.monthValue}월 ${day.dayOfMonth}일 ${day.dayOfWeek.getDisplayName(DayStyle.FULL, Locale.KOREAN)}"
@@ -341,15 +395,17 @@ private fun AgendaRows(rows: List<AgendaRow>, now: ZonedDateTime, onSettings: ()
     val ink = LocalInk.current
     // 다음에 올 일정 하나만 굵게 해서 먼저 눈에 들어오게 한다
     val upcoming = rows.firstNotNullOfOrNull { (it as? AgendaRow.Item)?.takeIf { item -> item.today && item.line.time != null && !isOver(item.line, now) } }
+    if (rows.any { it is AgendaRow.Item }) TableHead("TIME", "PLAN")
+    var striped = true
     for (row in rows) when (row) {
-        is AgendaRow.Head -> Box(Modifier.height(AgendaRowHeight), contentAlignment = Alignment.BottomStart) {
+        is AgendaRow.Head -> Box(Modifier.height(AgendaRowHeight).padding(horizontal = CellPad), contentAlignment = Alignment.BottomStart) {
             T(row.text, Type.label, ink.dim, Modifier.padding(bottom = 6.dp))
         }
-        is AgendaRow.Note -> Box(Modifier.height(AgendaRowHeight), contentAlignment = Alignment.CenterStart) { T(row.text, Type.meta, ink.dim) }
+        is AgendaRow.Note -> Box(Modifier.height(AgendaRowHeight).padding(horizontal = CellPad), contentAlignment = Alignment.CenterStart) { T(row.text, Type.label, ink.dim) }
         AgendaRow.Setup -> Box(
-            Modifier.clickable(role = Role.Button, onClickLabel = "설정 열기", onClick = onSettings).defaultMinSize(minHeight = 48.dp),
+            Modifier.clickable(role = Role.Button, onClickLabel = "설정 열기", onClick = onSettings).defaultMinSize(minHeight = 48.dp).padding(horizontal = CellPad),
             contentAlignment = Alignment.CenterStart,
-        ) { T("연결된 캘린더 없음", Type.meta, ink.dim) }
+        ) { T("연결된 캘린더 없음", Type.label, ink.dim) }
         is AgendaRow.Item -> {
             val line = row.line
             val over = row.today && isOver(line, now)
@@ -358,9 +414,12 @@ private fun AgendaRows(rows: List<AgendaRow>, now: ZonedDateTime, onSettings: ()
                 row.today -> ink.text
                 else -> ink.dim
             }
-            Row(Modifier.height(AgendaRowHeight), verticalAlignment = Alignment.CenterVertically) {
-                T(agendaTag(line, now.zone), Type.row, color, Modifier.width(88.dp))
-                T(line.title, if (row === upcoming) Type.row.copy(fontWeight = FontWeight.SemiBold) else Type.row, color, Modifier.weight(1f))
+            val stripe = if (striped) ink.stripe else Color.Transparent
+            striped = !striped
+            Row(Modifier.fillMaxWidth().height(AgendaRowHeight).background(stripe).padding(horizontal = CellPad), verticalAlignment = Alignment.CenterVertically) {
+                // '할 일'과 '종일'은 한글이라 고정폭 글꼴에 없다
+                T(agendaTag(line, now.zone), if (line.time != null) Type.time else Type.cell, color, Modifier.width(TimeColumn))
+                T(line.title, if (row === upcoming) Type.cell.copy(fontWeight = FontWeight.SemiBold) else Type.cell, color, Modifier.weight(1f))
             }
         }
     }

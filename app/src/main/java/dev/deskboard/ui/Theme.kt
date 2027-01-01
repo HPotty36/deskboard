@@ -25,6 +25,12 @@ data class Ink(
     val faint: Color,
     val live: Color,
     val field: Color,
+    /** 지역 이름처럼 눈길을 한 번만 끌 글자. */
+    val accent: Color,
+    /** 머리와 표를 가르는 선. */
+    val rule: Color,
+    /** 표에서 한 줄 걸러 까는 바탕. */
+    val stripe: Color,
 )
 
 val DayInk = Ink(
@@ -34,6 +40,9 @@ val DayInk = Ink(
     faint = Color(0xFF7A7A7A),
     live = Color(0xFF62D98B),
     field = Color(0xFF161616),
+    accent = Color(0xFFFF3B4E),
+    rule = Color(0xFFE5002B),
+    stripe = Color(0xFF141414),
 )
 
 /** 어둡게 하는 일은 화면 밝기가 맡는다. 색은 또렷한 빨강 두 단계만 쓴다. */
@@ -44,6 +53,9 @@ val NightInk = Ink(
     faint = Color(0xFFB02E1B),
     live = Color(0xFFE63B24),
     field = Color(0xFF160705),
+    accent = Color(0xFFE63B24),
+    rule = Color(0xFFB02E1B),
+    stripe = Color(0xFF160705),
 )
 
 val LocalInk = staticCompositionLocalOf { DayInk }
@@ -57,22 +69,36 @@ val Pretendard = FontFamily(
     Font(R.font.pretendard_bold, FontWeight.Bold),
 )
 
+/** 시각, 점수, 칸 이름처럼 자리를 맞춰 읽는 글자에 쓴다. 숫자와 로마자만 들어 있다. */
+val Mono = FontFamily(
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+)
+
 /** 상황판 글자는 팔 길이보다 먼 데서 읽으므로 18sp 밑으로 내려가지 않는다. 설정 화면은 손에 들고 보므로 작게 쓴다. */
 object Type {
     private val base = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
+    private val mono = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Bold)
 
     /** 크기는 화면에 맞춰 부르는 쪽에서 정한다. */
-    val clock = base.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em, lineHeight = 1.em)
+    val clock = mono.copy(letterSpacing = (-0.03).em, lineHeight = 1.em)
+    /** 표의 칸 이름과 지역 이름. 작지만 읽는 글이 아니라 자리를 알려 주는 표시다. */
+    val tag = mono.copy(fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.16.em)
+    /** 표 왼쪽 칸의 시각. */
+    val time = mono.copy(fontSize = 21.sp, lineHeight = 28.sp)
+    /** 표 오른쪽 끝의 리그 이름. */
+    val code = mono.copy(fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp)
+    val cell = base.copy(fontSize = 21.sp, lineHeight = 28.sp)
     val date = base.copy(fontSize = 26.sp, lineHeight = 34.sp)
     val meta = base.copy(fontSize = 20.sp, lineHeight = 28.sp)
     val label = base.copy(fontSize = 18.sp, lineHeight = 24.sp)
     val row = base.copy(fontSize = 24.sp, lineHeight = 32.sp)
     val team = base.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold)
-    val score = base.copy(fontSize = 64.sp, lineHeight = 68.sp, fontWeight = FontWeight.SemiBold)
-    val kickoff = base.copy(fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.SemiBold)
+    val score = mono.copy(fontSize = 60.sp, lineHeight = 68.sp)
+    val kickoff = mono.copy(fontSize = 40.sp, lineHeight = 50.sp)
     val headline = base.copy(fontSize = 26.sp, lineHeight = 37.sp)
     val lead = base.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
-    val value = base.copy(fontSize = 29.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold)
+    val value = mono.copy(fontSize = 22.sp, lineHeight = 32.sp)
 
     val body = base.copy(fontSize = 16.sp, lineHeight = 24.sp)
     val small = base.copy(fontSize = 14.sp, lineHeight = 20.sp)

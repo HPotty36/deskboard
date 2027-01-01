@@ -3,6 +3,7 @@ package dev.deskboard.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -105,8 +107,8 @@ private fun SingleGame(game: Game, now: ZonedDateTime) {
     val described = "${game.league.label} ${teamName(first.first)} ${first.second ?: ""} ${teamName(second.first)} ${second.second ?: ""} " +
         if (game.phase == Phase.Pre) "${dayWord(game, now)} ${clockOf(game, now)}" else game.note
     Column(Modifier.fillMaxSize().semantics(mergeDescendants = true) { contentDescription = described }) {
-        T(game.league.label, Type.label, ink.dim)
-        Spacer(Modifier.height(8.dp))
+        TableHead("MATCH", "", game.league.short)
+        Spacer(Modifier.height(6.dp))
         if (first.second == null || second.second == null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -131,91 +133,80 @@ private fun SingleGame(game: Game, now: ZonedDateTime) {
     }
 }
 
-private sealed interface ListRow {
-    data class Head(val text: String) : ListRow
-    data class Match(val game: Game) : ListRow
-}
-
 /** 날짜와 리그가 바뀔 때마다 작은 제목을 끼워 넣는다. 줄마다 "내일"과 리그 이름을 되풀이하지 않으려는 것이다. */
 internal fun groupTitle(game: Game, now: ZonedDateTime): String = "${dayWord(game, now)} · ${game.league.short}"
 
+/** 표 왼쪽 칸에 쓰는 말. 시작 전에는 시작 시각, 진행 중에는 진행 시간, 끝났으면 '종료'. */
+internal fun statusCell(game: Game, now: ZonedDateTime): String = when (game.phase) {
+    Phase.Pre -> clockOf(game, now)
+    else -> game.note.ifEmpty { if (game.phase == Phase.Live) "LIVE" else "종료" }
+}
+
+/** 표 가운데 칸. 점수가 있으면 두 팀 사이에 넣고, 없으면 줄표로 잇는다. */
+internal fun matchCell(game: Game): String {
+    val a = if (game.league.awayFirst) game.away to game.awayScore else game.home to game.homeScore
+    val b = if (game.league.awayFirst) game.home to game.homeScore else game.away to game.awayScore
+    return if (a.second != null && b.second != null) "${teamName(a.first)} ${a.second} : ${b.second} ${teamName(b.first)}"
+    else "${teamName(a.first)} \u2014 ${teamName(b.first)}"
+}
+
 /**
- * 여러 경기가 있을 때. 일정표처럼 칸을 맞춘다: 왼쪽에 진행 시간이나 '종료', 가운데에 점수(시작 전에는 시작 시각),
- * 그 양옆에 두 팀. 진행 중인 경기가 위로 온다.
+ * 여러 경기가 있을 때. 출발 안내판처럼 한 경기가 한 줄이다: 왼쪽에 시작 시각이나 진행 시간, 가운데에 두 팀과 점수,
+ * 오른쪽 끝에 리그. 한 쪽에는 같은 날 경기만 올리고 그 날을 칸 이름 줄에 적는다. 진행 중인 경기가 위로 온다.
  */
 @Composable
 private fun GameList(games: List<Game>, now: ZonedDateTime, turn: Int) {
     val ink = LocalInk.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rowHeight = 44.dp
-        val headHeight = 38.dp
-        val small = maxWidth < 380.dp
-        val style = Type.row.copy(fontSize = if (small) 20.sp else 22.sp)
-        // 같은 날 같은 리그끼리 모은다. 묶음의 순서는 처음 나온 순서를 따른다.
-        val ordered = games.groupBy { groupTitle(it, now) }.values.flatten()
-        // 한 번에 다 안 들어가면 쪽으로 나눈다. 쪽마다 맨 아래 한 줄은 쪽 번호에 쓴다.
-        val pages = ArrayList<List<Game>>()
-        var from = 0
-        while (from < ordered.size) {
-            var used = 0.dp
-            var count = 0
-            var title = ""
-            val limit = maxHeight - headHeight
-            while (from + count < ordered.size) {
-                val t = groupTitle(ordered[from + count], now)
-                val needs = rowHeight + if (t != title) headHeight else 0.dp
-                if (used + needs > limit && count > 0) break
-                used += needs
-                title = t
-                count++
-            }
-            pages += ordered.subList(from, from + count)
-            from += count
-        }
+        // 같은 날끼리 모은다. 묶음의 순서는 처음 나온 순서를 따른다.
+        val ordered = games.groupBy { dayWord(it, now) }.values.flatten()
+        val perPage = ((maxHeight - TableHeadHeight) / rowHeight).toInt().coerceAtLeast(1)
+        val pages = gamePages(ordered.map { dayWord(it, now) }, perPage).map { (from, to) -> ordered.subList(from, to) }
         val page = Math.floorMod(turn, pages.size.coerceAtLeast(1))
-        val rows = ArrayList<ListRow>()
-        var lastTitle = ""
-        for (game in pages.getOrNull(page).orEmpty()) {
-            val title = groupTitle(game, now)
-            if (title != lastTitle) { rows += ListRow.Head(title); lastTitle = title }
-            rows += ListRow.Match(game)
-        }
+        val shown = pages.getOrNull(page).orEmpty()
         Column(Modifier.fillMaxSize()) {
-            for (row in rows) when (row) {
-                is ListRow.Head -> Box(Modifier.height(headHeight), contentAlignment = Alignment.BottomStart) {
-                    T(row.text, Type.label, ink.dim, Modifier.padding(bottom = 4.dp))
-                }
-                is ListRow.Match -> {
-                    val game = row.game
-                    val a = if (game.league.awayFirst) game.away to game.awayScore else game.home to game.homeScore
-                    val b = if (game.league.awayFirst) game.home to game.homeScore else game.away to game.awayScore
-                    val played = a.second != null && b.second != null
-                    val middle = if (played) "${a.second} : ${b.second}" else if (game.phase == Phase.Pre) clockOf(game, now) else "-"
-                    val status = game.note
-                    Row(
-                        Modifier.fillMaxWidth().height(rowHeight).semantics(mergeDescendants = true) {
-                            contentDescription = "${game.league.label} ${teamName(a.first)} $middle ${teamName(b.first)} $status"
+            // 쪽이 여럿이면 리그 칸 이름 대신 쪽 번호를 적는다. 리그는 줄마다 적혀 있어 칸 이름이 없어도 읽힌다.
+            TableHead("TIME", shown.firstOrNull()?.let { "MATCH \u00B7 ${dayWord(it, now)}" } ?: "MATCH", if (pages.size > 1) "${page + 1}/${pages.size}" else "LG")
+            shown.forEachIndexed { index, game ->
+                val status = statusCell(game, now)
+                val match = matchCell(game)
+                Row(
+                    Modifier.fillMaxWidth().height(rowHeight).background(if (index % 2 == 0) ink.stripe else Color.Transparent)
+                        .padding(horizontal = CellPad).semantics(mergeDescendants = true) {
+                            contentDescription = "${game.league.label} $match $status"
                         },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        T(teamName(a.first), style, ink.text, Modifier.weight(1f), align = TextAlign.End)
-                        T(
-                            middle,
-                            if (played) style.copy(fontWeight = FontWeight.SemiBold) else style,
-                            if (played) ink.text else ink.dim,
-                            Modifier.width(if (small) 82.dp else 92.dp),
-                            align = TextAlign.Center,
-                        )
-                        T(teamName(b.first), style, ink.text, Modifier.weight(1f))
-                        T(status, Type.label, if (game.phase == Phase.Live) ink.live else ink.dim, Modifier.width(if (small) 58.dp else 70.dp), align = TextAlign.End)
-                    }
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    T(
+                        status,
+                        // 진행 시간(67')과 시작 시각은 고정폭으로, '종료' 같은 한글은 본문 글꼴로 쓴다
+                        if (status.all { it.code < 128 }) Type.time else Type.cell,
+                        when (game.phase) { Phase.Live -> ink.live; Phase.Post -> ink.dim; else -> ink.text },
+                        Modifier.width(TimeColumn),
+                    )
+                    T(match, Type.cell, if (game.phase == Phase.Post) ink.dim else ink.text, Modifier.weight(1f))
+                    T(game.league.short, Type.code, ink.dim, Modifier.padding(start = 8.dp), align = TextAlign.End)
                 }
-            }
-            if (pages.size > 1) {
-                Box(Modifier.height(headHeight), contentAlignment = Alignment.CenterStart) { T("${page + 1} / ${pages.size}", Type.label, ink.dim) }
             }
         }
     }
+}
+
+/**
+ * 경기 목록을 쪽으로 나눈다. [days] 는 경기마다의 날짜 말("오늘", "내일")이고, 한 쪽에는 같은 날 경기만 [perPage] 줄까지 올린다.
+ * 돌려주는 것은 쪽마다의 시작과 끝(끝은 포함하지 않음).
+ */
+internal fun gamePages(days: List<String>, perPage: Int): List<Pair<Int, Int>> {
+    val pages = ArrayList<Pair<Int, Int>>()
+    var from = 0
+    while (from < days.size) {
+        var to = from + 1
+        while (to < days.size && to - from < perPage && days[to] == days[from]) to++
+        pages += from to to
+        from = to
+    }
+    return pages
 }
 
 /** 큰 숫자 넷. 작업이 돌고 있을 때만 맨 위에 한 줄이 붙는다. */
@@ -235,13 +226,14 @@ private fun PcCard(pc: PcStatus) {
         if (pc.ramUsed != null && pc.ramTotal != null && pc.ramTotal > 0) "RAM" to "${gb(pc.ramUsed)} / ${pc.ramTotal.roundToInt()} GB" else null,
     )
     Column(Modifier.fillMaxSize()) {
-        T(lead, if (pc.working) Type.lead else Type.label, if (pc.working) ink.live else ink.dim)
+        TableHead("PC", "")
+        T(lead, if (pc.working) Type.lead else Type.label, if (pc.working) ink.live else ink.dim, Modifier.padding(horizontal = CellPad))
         Spacer(Modifier.height(if (pc.working) 14.dp else 8.dp))
         for (pair in cells.chunked(2)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = CellPad, end = CellPad, bottom = 18.dp)) {
                 for ((label, value) in pair) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "$label $value" }) {
-                        T(label, Type.label, ink.dim)
+                        T(label, Type.tag, ink.dim)
                         T(value, Type.value, ink.text)
                     }
                 }
@@ -258,10 +250,11 @@ internal fun gb(value: Double): String = String.format(java.util.Locale.US, "%.1
 private fun NewsCard(item: Headline, now: ZonedDateTime) {
     val ink = LocalInk.current
     Column(Modifier.fillMaxSize()) {
-        T(if (item.section.isEmpty()) "뉴스" else "뉴스 · ${item.section}", Type.label, ink.dim)
+        TableHead("NEWS", "")
+        T(if (item.section.isEmpty()) "뉴스" else "뉴스 · ${item.section}", Type.label, ink.dim, Modifier.padding(horizontal = CellPad))
         Spacer(Modifier.height(8.dp))
-        T(item.title.keepWords(), Type.headline, ink.text, maxLines = 3)
+        T(item.title.keepWords(), Type.headline, ink.text, Modifier.padding(horizontal = CellPad), maxLines = 3)
         val foot = listOf(item.source, ago(item.at, now.toInstant())).filter { it.isNotEmpty() }.joinToString(" · ")
-        if (foot.isNotEmpty()) T(foot, Type.label, ink.dim, Modifier.padding(top = 10.dp))
+        if (foot.isNotEmpty()) T(foot, Type.label, ink.dim, Modifier.padding(start = CellPad, end = CellPad, top = 10.dp))
     }
 }

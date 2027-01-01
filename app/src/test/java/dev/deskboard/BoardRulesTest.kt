@@ -22,7 +22,10 @@ import dev.deskboard.ui.Draft
 import dev.deskboard.ui.agendaRows
 import dev.deskboard.ui.agendaTag
 import dev.deskboard.ui.isOver
+import dev.deskboard.ui.matchCell
+import dev.deskboard.ui.statusCell
 import dev.deskboard.ui.draftOf
+import dev.deskboard.ui.gamePages
 import dev.deskboard.ui.problems
 import dev.deskboard.ui.toSettings
 import org.junit.Assert.assertEquals
@@ -37,6 +40,30 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class BoardRulesTest {
+    @Test
+    fun gamePagesKeepOneDayPerPage() {
+        val days = listOf("오늘", "오늘", "오늘", "내일", "내일")
+        assertEquals(listOf(0 to 2, 2 to 3, 3 to 5), gamePages(days, perPage = 2))
+        assertEquals(listOf(0 to 3, 3 to 5), gamePages(days, perPage = 6))
+        assertEquals(listOf(0 to 1, 1 to 2), gamePages(listOf("오늘", "오늘"), perPage = 1))
+        assertTrue(gamePages(emptyList(), perPage = 4).isEmpty())
+    }
+
+    @Test
+    fun boardRowShowsKickoffThenScore() {
+        val now = ZonedDateTime.of(2027, 1, 1, 23, 57, 0, 0, ZoneId.of("Asia/Seoul"))
+        val pre = Game(League.PremierLeague, "Leeds United", "Everton", null, null, Phase.Pre, Instant.parse("2027-01-01T20:00:00Z"), "")
+        assertEquals("05:00", statusCell(pre, now))
+        assertTrue(matchCell(pre).contains(" \u2014 "))
+        val live = pre.copy(homeScore = 2, awayScore = 1, phase = Phase.Live, note = "67'")
+        assertEquals("67'", statusCell(live, now))
+        assertTrue(matchCell(live).contains(" 2 : 1 "))
+        assertEquals("종료", statusCell(live.copy(phase = Phase.Post, note = ""), now))
+        // 야구와 농구는 원정 팀을 먼저 쓴다
+        val nba = Game(League.Nba, "Home", "Away", 101, 99, Phase.Post, Instant.parse("2027-01-02T00:30:00Z"), "종료")
+        assertTrue(matchCell(nba).contains(" 99 : 101 "))
+    }
+
     private val seoul = ZoneId.of("Asia/Seoul")
     private fun at(s: String) = Instant.parse(s)
     private fun game(league: League, home: String, away: String, phase: Phase, start: String) = Game(league, home, away, null, null, phase, at(start), "")

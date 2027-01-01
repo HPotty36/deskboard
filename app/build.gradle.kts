@@ -21,9 +21,9 @@ android {
         applicationId = "dev.deskboard"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: versionCode
-        versionName = providers.gradleProperty("versionName").orNull ?: "0.1.0"
+        versionName = providers.gradleProperty("versionName").orNull ?: "0.2.0"
     }
     signingConfigs {
         create("release") {
