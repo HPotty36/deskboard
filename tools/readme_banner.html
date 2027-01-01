@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- README 배너. ?lang=ko|en 으로 열고 1280x440, 배율 2로 찍는다. 색과 글자 크기 비율은 앱의 Theme.kt 와 같다. -->
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Pretendard;font-weight:400;src:url(../app/src/main/res/font/pretendard_regular.otf)}
+@font-face{font-family:Pretendard;font-weight:600;src:url(../app/src/main/res/font/pretendard_semibold.otf)}
+@font-face{font-family:Pretendard;font-weight:700;src:url(../app/src/main/res/font/pretendard_bold.otf)}
+*{box-sizing:border-box}
+body{margin:0;width:1280px;height:440px;overflow:hidden;font-family:Pretendard;position:relative;background:#000;color:#EDEDED;font-variant-numeric:tabular-nums}
+div{position:absolute;white-space:nowrap}
+.word{left:72px;top:122px;font-size:100px;font-weight:700;line-height:1;letter-spacing:-3px}
+.en .word{font-size:72px;top:140px;letter-spacing:-2px}
+.tag{left:76px;top:250px;font-size:25px;font-weight:600;letter-spacing:-.4px}
+.sub{left:76px;top:292px;font-size:17px;color:#A3A3A3}
+.clock{left:600px;top:76px;font-size:128px;font-weight:700;line-height:1;color:#D2D2D2;letter-spacing:-2px}
+.date{left:604px;top:222px;font-size:24px}
+.meta{left:604px;top:258px;font-size:18px;color:#A3A3A3}
+.row{left:604px;font-size:21px}
+.row b{display:inline-block;width:78px;font-weight:400;color:#A3A3A3}
+.row.next{font-weight:600}.row.next b{font-weight:600;color:#EDEDED}
+.label{left:1040px;top:78px;font-size:17px;color:#A3A3A3}
+.team{left:1040px;font-size:28px;width:176px}
+.team span{position:absolute;right:0;top:-16px;font-size:56px;font-weight:700}
+.live{left:1040px;top:262px;font-size:18px;color:#62D98B}
+</style>
+<body>
+<div class="word"></div><div class="tag"></div><div class="sub"></div>
+<div class="clock">19:42</div><div class="date"></div><div class="meta"></div>
+<div class="row" style="top:312px"></div><div class="row next" style="top:348px"></div><div class="row" style="top:384px"></div>
+<div class="label"></div>
+<div class="team" style="top:128px"></div><div class="team" style="top:196px"></div>
+<div class="live"></div>
+<script>
+const en=new URLSearchParams(location.search).get('lang')==='en';
+if(en)document.body.className='en';
+const set=(q,t)=>document.querySelector(q).textContent=t;
+set('.word',en?'Deskboard':'상황판');
+set('.tag',en?'A spare phone as an always-on desk display':'남는 폰을 책상 위 상시 화면으로');
+set('.sub',en?'Clock and agenda, with scores, PC load and headlines beside them':'시계와 일정 옆에 경기 스코어, PC 상태, 뉴스 제목');
+set('.date',en?'Saturday, January 2':'1월 2일 토요일');
+set('.meta',en?'Seoul −3° Clear · 1° / −6°':'서울 −3° 맑음 · 1° / −6°');
+const rows=en?[['Task','Groceries'],['19:30','Study group'],['Tmrw','Weekly sync']]:[['할 일','장보기'],['19:30','스터디'],['내일','주간 회의']];
+document.querySelectorAll('.row').forEach((el,i)=>el.innerHTML='<b>'+rows[i][0]+'</b>'+rows[i][1]);
+set('.label','PL');
+const teams=en?[['Brighton',2],['Man Utd',1]]:[['브라이턴',2],['맨유',1]];
+document.querySelectorAll('.team').forEach((el,i)=>el.innerHTML=teams[i][0]+'<span>'+teams[i][1]+'</span>');
+set('.live',en?"63'":"후반 63'");
+</script>
